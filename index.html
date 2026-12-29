@@ -61,7 +61,10 @@ body:not(.touch) #pads{display:none}.touch #ammo{bottom:auto;top:calc(68px + env
 #go{width:100%;min-height:58px;border-radius:12px;background:var(--go);color:#2a1608;font-size:24px;font-weight:700}
 #lv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 8px}#maps,#modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
 #opts button,#row button{min-height:44px;border-radius:10px;background:#fff2;padding:4px 8px}#opts [aria-pressed=true]{background:#fff;color:#2a1608}
-#go:disabled{opacity:.6}#inst{width:100%;min-height:44px;border-radius:10px;background:#fff2;margin-top:6px}#menu #insthow{margin:10px 0 0;font-size:15px}#menu #what{margin:2px 0 10px;font-size:16px;line-height:1.3}#xp,#cred{font-size:14px;font-weight:500;margin-top:8px}#cred{color:#ffe9cfb8}#cred a{color:inherit}#row{display:flex;gap:6px;margin-top:8px}#row button{flex:1}
+#go:disabled{opacity:.6}#inst{width:100%;min-height:50px;border-radius:12px;background:#fff;color:#2a1608;font-size:19px;margin-top:8px}#opts[hidden]~#inst{display:none}
+#sheet{position:fixed;inset:0;z-index:5;background:#0009;display:flex;align-items:flex-end;justify-content:center}#sheet>div{width:100%;max-width:480px;background:#fff8ec;color:#2a1608;border-radius:20px 20px 0 0;padding:22px 22px calc(22px + env(safe-area-inset-bottom))}
+#sheet h2{margin:0 0 4px;font-size:27px;line-height:1.1}#sheet p{margin:0 0 6px;font-weight:500}#sheet ol{margin:10px 0 18px;padding-left:24px;font-weight:500;font-size:18px;display:grid;gap:10px}#sheet svg{vertical-align:-5px}
+#sheet button{width:100%;min-height:52px;border-radius:12px;background:#ff8a1f;font-size:20px;font-weight:700}#sheet #copy{background:#2a160818;margin-bottom:8px}#menu #what{margin:2px 0 10px;font-size:16px;line-height:1.3}#xp,#cred{font-size:14px;font-weight:500;margin-top:8px}#cred{color:#ffe9cfb8}#cred a{color:inherit}#row{display:flex;gap:6px;margin-top:8px}#row button{flex:1}
 #how{margin:16px 0 0;padding:0;list-style:none;font-weight:500;font-size:16px;display:grid;gap:4px}#how b{font-weight:700}
 @media(max-height:520px){#menu h1{font-size:44px}#how{display:none}}
 .touch .k,body:not(.touch) .m{display:none}
@@ -72,9 +75,8 @@ body:not(.touch) #pads{display:none}.touch #ammo{bottom:auto;top:calc(68px + env
  <div id="ctl" hidden>
   <div id="opts"><div id="maps" role="group" aria-label="Desk"></div><div id="modes" role="group" aria-label="Game"></div><p id="what"></p><div id="lv" role="group" aria-label="Difficulty"></div></div>
   <button id="go">Play</button>
+  <button id="inst" hidden>Install app</button>
   <div id="row"><button id="snd">Sound on</button><button id="skin">Uniform</button><button id="quit" hidden>End match</button></div>
-  <button id="inst" hidden>Install the app</button>
-  <p id="insthow" hidden>To install on iPhone: tap Share, then Add to Home Screen.</p>
   <div id="xp"></div>
   <ul id="how">
    <li class="m"><b>Move</b> drag on the left. <b>Look around</b> drag on the right</li><li class="m"><b>Shoot</b> hold Fire, aim is automatic</li><li class="m"><b>Tap</b> the desk to send your squad, or a soldier to become him</li><li class="m"><b>Dive</b> dodges grenades. <b>Pinch</b> zooms</li>
@@ -83,13 +85,22 @@ body:not(.touch) #pads{display:none}.touch #ammo{bottom:auto;top:calc(68px + env
   </ul>
   <div id="cred">Soldier model: <a href="https://sketchfab.com/3d-models/polish-soldier-fb96a663fc4a4246a57ca85de3228c00">Polish soldier</a> by <a href="https://sketchfab.com/inobi_ll">buh</a>, <a href="http://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, simplified, recoloured and animated for this game.</div>
  </div></div></div>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sht" hidden><div><h2 id="sht"></h2><p id="shp"></p><ol id="shl"></ol><button id="copy" hidden>Copy the link</button><button id="shx">Got it</button></div></div>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/jsm/"}}</script>
 <script type="module" src="game.js"></script>
 <script>
 // Install as an app: offline copy, an Install button where the browser offers one, and a hint on iPhone
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-{const b=document.getElementById('inst'),app=matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||navigator.standalone;let ask=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;b.hidden=false});addEventListener('appinstalled',()=>b.hidden=true);b.onclick=async()=>{if(!ask)return;ask.prompt();await ask.userChoice;ask=null;b.hidden=true};
-if(!app&&(/iPhone|iPod|iPad/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.getElementById('insthow').hidden=false}
+{const $=i=>document.getElementById(i),b=$('inst'),ua=navigator.userAgent,app=matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||navigator.standalone;
+const ios=/iPhone|iPod|iPad/.test(ua)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,droid=/Android/.test(ua),inApp=/Instagram|FBAN|FBAV|Twitter|LinkedInApp|Snapchat|musical_ly|; wv\)/.test(ua)||ios&&!/Safari\//.test(ua);let ask=null;
+const share='<svg width="22" height="24" viewBox="0 0 22 24" fill="none" stroke="#0a6cff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Share"><path d="M7 9H4v13h14V9h-3M11 15V2M7 5.5 11 2l4 3.5"/></svg>';
+const how=inApp?['Open it in your browser first','Apps like Instagram and X can\u2019t install games.',['Copy the link below',`Open <b>${ios?'Safari':'Chrome'}</b> and paste it`,'Tap <b>Install app</b> again there']]
+ :ios?['Add it to your Home Screen','It gets its own icon, opens full screen and works offline.',[`Tap the Share button ${share}<br>If you don\u2019t see it, tap <b>\u2022\u2022\u2022</b> first`,'Scroll down and tap <b>Add to Home Screen</b>','Tap <b>Add</b>']]
+ :['Install the game','It gets its own icon, opens full screen and works offline.',['Open your browser\u2019s menu <b>\u22ee</b>','Tap <b>Add to Home screen</b> or <b>Install app</b>','Tap <b>Install</b>']];
+const close=()=>{$('sheet').hidden=true;b.focus()},open=()=>{$('sht').textContent=how[0];$('shp').textContent=how[1];$('shl').innerHTML=how[2].map(s=>`<li>${s}</li>`).join('');$('copy').hidden=!inApp;$('copy').textContent='Copy the link';$('sheet').hidden=false;$('shx').focus()};
+if(!app&&(ios||droid))b.hidden=false;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;b.hidden=false});addEventListener('appinstalled',()=>{b.hidden=true;$('sheet').hidden=true});
+b.onclick=async()=>{if(!ask)return open();const a=ask;ask=null;a.prompt();const c=await a.userChoice;if(c.outcome==='accepted')b.hidden=true};
+$('shx').onclick=close;$('sheet').onclick=e=>{if(e.target.id==='sheet')close()};addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)close()});
+$('copy').onclick=async()=>{const u=location.origin+'/';try{await navigator.clipboard.writeText(u);$('copy').textContent='Copied'}catch{$('copy').textContent=u}}}
 </script>
 </body></html>
