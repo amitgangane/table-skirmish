@@ -5,11 +5,14 @@
 <meta property="og:title" content="Table Skirmish"><meta property="og:description" content="Toy soldiers fight across a real desk, rebuilt in 3D from a 19-second phone video. Play in your browser."><meta property="og:url" content="https://table-skirmish.vercel.app/"><meta property="og:type" content="website"><meta property="og:image" content="https://table-skirmish.vercel.app/preview.jpg">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Table Skirmish"><meta name="twitter:description" content="Toy soldiers fight across a real desk, rebuilt in 3D from a 19-second phone video. Play in your browser."><meta name="twitter:image" content="https://table-skirmish.vercel.app/preview.jpg">
 <meta name="theme-color" content="#120b07"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png"><meta name="apple-mobile-web-app-title" content="Skirmish"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="claude:search" content="A squad shooter in the browser, set on real desks rebuilt from a photo and a video. Lead six detailed toy soldiers with rifle, shotgun, machine gun, sniper and rocket launcher. Four games: team battle, capture the flag, survival waves and tank hunt, with grenades, airstrikes and exploding barrels. Touch and keyboard controls. Also: desk battle, toy soldier tactical shooter.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
 <style>
+@font-face{font-family:"Barlow Semi Condensed";font-weight:500;font-display:swap;src:url(lib/fonts/barlow-semi-condensed-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:600;font-display:swap;src:url(lib/fonts/barlow-semi-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:700;font-display:swap;src:url(lib/fonts/barlow-semi-condensed-latin-700-normal.woff2) format("woff2")}
+
 :root{--ink:#fff8ec;--wood:#2a1608;--go:#ff8a1f;--blue:#3d9bff;--red:#ff4a3d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--wood);color:var(--ink);font:600 17px/1.4 "Barlow Semi Condensed",system-ui,sans-serif;color-scheme:dark;overscroll-behavior:none}
@@ -58,7 +61,7 @@ body:not(.touch) #pads{display:none}.touch #ammo{bottom:auto;top:calc(68px + env
 #go{width:100%;min-height:58px;border-radius:12px;background:var(--go);color:#2a1608;font-size:24px;font-weight:700}
 #lv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 8px}#maps,#modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
 #opts button,#row button{min-height:44px;border-radius:10px;background:#fff2;padding:4px 8px}#opts [aria-pressed=true]{background:#fff;color:#2a1608}
-#go:disabled{opacity:.6}#menu #what{margin:2px 0 10px;font-size:16px;line-height:1.3}#xp,#cred{font-size:14px;font-weight:500;margin-top:8px}#cred{color:#ffe9cfb8}#cred a{color:inherit}#row{display:flex;gap:6px;margin-top:8px}#row button{flex:1}
+#go:disabled{opacity:.6}#inst{width:100%;min-height:44px;border-radius:10px;background:#fff2;margin-top:6px}#menu #insthow{margin:10px 0 0;font-size:15px}#menu #what{margin:2px 0 10px;font-size:16px;line-height:1.3}#xp,#cred{font-size:14px;font-weight:500;margin-top:8px}#cred{color:#ffe9cfb8}#cred a{color:inherit}#row{display:flex;gap:6px;margin-top:8px}#row button{flex:1}
 #how{margin:16px 0 0;padding:0;list-style:none;font-weight:500;font-size:16px;display:grid;gap:4px}#how b{font-weight:700}
 @media(max-height:520px){#menu h1{font-size:44px}#how{display:none}}
 .touch .k,body:not(.touch) .m{display:none}
@@ -70,6 +73,8 @@ body:not(.touch) #pads{display:none}.touch #ammo{bottom:auto;top:calc(68px + env
   <div id="opts"><div id="maps" role="group" aria-label="Desk"></div><div id="modes" role="group" aria-label="Game"></div><p id="what"></p><div id="lv" role="group" aria-label="Difficulty"></div></div>
   <button id="go">Play</button>
   <div id="row"><button id="snd">Sound on</button><button id="skin">Uniform</button><button id="quit" hidden>End match</button></div>
+  <button id="inst" hidden>Install the app</button>
+  <p id="insthow" hidden>To install on iPhone: tap Share, then Add to Home Screen.</p>
   <div id="xp"></div>
   <ul id="how">
    <li class="m"><b>Move</b> drag on the left. <b>Look around</b> drag on the right</li><li class="m"><b>Shoot</b> hold Fire, aim is automatic</li><li class="m"><b>Tap</b> the desk to send your squad, or a soldier to become him</li><li class="m"><b>Dive</b> dodges grenades. <b>Pinch</b> zooms</li>
@@ -80,4 +85,11 @@ body:not(.touch) #pads{display:none}.touch #ammo{bottom:auto;top:calc(68px + env
  </div></div></div>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/jsm/"}}</script>
 <script type="module" src="game.js"></script>
+<script>
+// Install as an app: offline copy, an Install button where the browser offers one, and a hint on iPhone
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+{const b=document.getElementById('inst'),app=matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||navigator.standalone;let ask=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;b.hidden=false});addEventListener('appinstalled',()=>b.hidden=true);b.onclick=async()=>{if(!ask)return;ask.prompt();await ask.userChoice;ask=null;b.hidden=true};
+if(!app&&(/iPhone|iPod|iPad/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.getElementById('insthow').hidden=false}
+</script>
 </body></html>

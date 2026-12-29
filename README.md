@@ -28,11 +28,13 @@ npx serve .
 | `desk/` | Office desk map |
 | `map.json`, `table.jpg`, `props.webp` | Wooden table map |
 | `soldier/` | Soldier model and textures |
-| `lib/` | three.js 0.187.0 |
+| `lib/` | three.js 0.187.0 and the Barlow Semi Condensed font |
+| `manifest.webmanifest`, `sw.js`, `icons/` | Makes it installable and playable offline |
 
 ## Credits
 
 - Soldier model: ["Polish soldier"](https://sketchfab.com/3d-models/polish-soldier-fb96a663fc4a4246a57ca85de3228c00) by [buh](https://sketchfab.com/inobi_ll), [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Simplified, recoloured and animated.
 - [three.js](https://threejs.org), MIT licence (`lib/THREE-LICENSE.txt`)
+- [Barlow](https://github.com/jpt/barlow) font, SIL Open Font License (`lib/fonts/OFL-LICENSE.txt`)
 - Inspired by [Desk Battle](https://desk-battle.vercel.app) by Amir Mušić and the original idea by Igor Sanz
 - Built with Claude
