@@ -4,6 +4,8 @@ Toy soldiers fight across a real desk, rebuilt in 3D from a 19-second phone vide
 
 ![Toy soldiers on a laptop facing a toy tank](preview.jpg)
 
+**Play it: https://table-skirmish.vercel.app**
+
 - Two maps: an office desk (3D, from a video) and a wooden table (from one photo)
 - Five weapons, plus grenades, airstrikes and exploding barrels
 - Four modes: team battle, capture the flag, survival and tank hunt
