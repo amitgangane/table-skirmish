@@ -1,6 +1,6 @@
 // Offline copy. Always asks the network first, so a new version shows up on the next open;
 // falls back to the saved files when there is no connection.
-const CACHE='table-skirmish-v2';
+const CACHE='table-skirmish-v3';
 const FILES=['./','manifest.webmanifest','game.js','map.json','table.jpg','props.webp','desk/desk.json','desk/desk.jpg','desk/objects.jpg','soldier/soldier.json','soldier/color.jpg','soldier/normal.jpg',
   'lib/three.module.js','lib/three.core.js','lib/jsm/utils/BufferGeometryUtils.js','lib/jsm/geometries/RoundedBoxGeometry.js','lib/jsm/environments/RoomEnvironment.js',
   'lib/fonts/barlow-semi-condensed-latin-500-normal.woff2','lib/fonts/barlow-semi-condensed-latin-600-normal.woff2','lib/fonts/barlow-semi-condensed-latin-700-normal.woff2','icons/icon-192.png','icons/icon-512.png'];

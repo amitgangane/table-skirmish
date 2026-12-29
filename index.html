@@ -13,48 +13,52 @@
 @font-face{font-family:"Barlow Semi Condensed";font-weight:600;font-display:swap;src:url(lib/fonts/barlow-semi-condensed-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:"Barlow Semi Condensed";font-weight:700;font-display:swap;src:url(lib/fonts/barlow-semi-condensed-latin-700-normal.woff2) format("woff2")}
 
-:root{--ink:#fff8ec;--wood:#2a1608;--go:#ff8a1f;--blue:#3d9bff;--red:#ff4a3d}
+:root{--st:env(safe-area-inset-top);--sr:env(safe-area-inset-right);--sb:env(safe-area-inset-bottom);--sl:env(safe-area-inset-left);--ink:#fff8ec;--wood:#2a1608;--go:#ff8a1f;--blue:#3d9bff;--red:#ff4a3d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--wood);color:var(--ink);font:600 17px/1.4 "Barlow Semi Condensed",system-ui,sans-serif;color-scheme:dark;overscroll-behavior:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}#over{pointer-events:none}
-#vig,#hurt{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#0000 48%,#0a0402a8 100%)}#hurt{opacity:0;background:radial-gradient(ellipse at 50% 50%,#d0140000 45%,#d01400b0 100%)}
-.bar{position:fixed;left:0;right:0;top:0;height:7.5vh;background:#000;transform:translateY(-101%);transition:transform .45s;pointer-events:none}.bar.b{top:auto;bottom:0;transform:translateY(101%)}.film .bar{transform:none}@media(orientation:portrait){.touch .bar.b{display:none}}
+#stage{position:absolute;top:0;left:0;width:100%;height:100%;overflow:hidden;transform-origin:0 0}
+.rot{--sl:env(safe-area-inset-top);--sr:env(safe-area-inset-bottom);--st:env(safe-area-inset-right);--sb:env(safe-area-inset-left)}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}#over{pointer-events:none}
+#vig,#hurt{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#0000 48%,#0a0402a8 100%)}#hurt{opacity:0;background:radial-gradient(ellipse at 50% 50%,#d0140000 45%,#d01400b0 100%)}
+.bar{position:absolute;left:0;right:0;top:0;height:7.5%;background:#000;transform:translateY(-101%);transition:transform .45s;pointer-events:none}.bar.b{top:auto;bottom:0;transform:translateY(101%)}.film .bar{transform:none}.touch.tall .bar.b{display:none}
 .film #score,.film #pads,.film #ammo,.film #feed{opacity:0}#score,#pads,#ammo,#feed{transition:opacity .3s}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style></head><body><div id="stage">
 <canvas id="view"></canvas><div id="vig"></div><div id="hurt"></div><canvas id="over"></canvas><div class="bar"></div><div class="bar b"></div>
 
 <style>
-#hud{position:fixed;inset:0;pointer-events:none;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+#hud{position:absolute;inset:0;pointer-events:none;padding:calc(10px + var(--st)) calc(12px + var(--sr)) calc(16px + var(--sb)) calc(12px + var(--sl))}
 #score{display:flex;justify-content:center;align-items:stretch;margin:0 auto;width:max-content;border-radius:10px;overflow:hidden;box-shadow:0 3px 14px #0006}
 #score>div{min-width:62px;padding:3px 12px 6px;text-align:center;font-size:30px;font-weight:700;line-height:1.1}
 #score .b{background:#1767c4}#score .r{background:#c42a20}#score .t{background:#1c0f06;min-width:78px;font-variant-numeric:tabular-nums}
 #score i{display:flex;gap:5px;justify-content:center;height:6px;margin-top:2px}#score i b{width:16px;border-radius:3px;background:#fff4}#score i b.on{background:#fff}
-#pause{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:46px;height:46px;border-radius:50%;background:#1c0f06c0;pointer-events:auto;display:grid;place-items:center}
-#feed{position:absolute;left:14px;top:calc(68px + env(safe-area-inset-top));font-size:15px;text-shadow:0 1px 3px #000;line-height:1.35}
+#turn{position:absolute;top:calc(8px + var(--st));left:calc(10px + var(--sl));width:46px;height:46px;border-radius:50%;background:#1c0f06c0;pointer-events:auto;display:grid;place-items:center}body:not(.touch) #turn,body:not(.touch) #side{display:none}
+#pause{position:absolute;top:calc(8px + var(--st));right:calc(10px + var(--sr));width:46px;height:46px;border-radius:50%;background:#1c0f06c0;pointer-events:auto;display:grid;place-items:center}
+#feed{position:absolute;left:14px;top:calc(68px + var(--st));font-size:15px;text-shadow:0 1px 3px #000;line-height:1.35}
 #msg{position:absolute;left:0;right:0;top:30%;text-align:center;font-size:clamp(40px,11vw,84px);font-weight:700;line-height:1;text-shadow:0 3px 18px #000b;white-space:pre-line}
 #msg small{display:block;font-size:20px;font-weight:600;margin-top:8px}
-#ammo{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1c0f06c0;border-radius:9px;padding:4px 14px;font-variant-numeric:tabular-nums;white-space:nowrap}
-#pads{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));width:250px;height:180px;pointer-events:none}
+#ammo{position:absolute;left:50%;bottom:calc(18px + var(--sb));transform:translateX(-50%);background:#1c0f06c0;border-radius:9px;padding:4px 14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#pads{position:absolute;right:calc(14px + var(--sr));bottom:calc(24px + var(--sb));width:250px;height:180px;pointer-events:none}
 #pads button{position:absolute;border-radius:50%;pointer-events:auto;background:#1c0f06b8;display:grid;place-items:center;font-size:14px;line-height:1.05;border:2px solid #fff5}
 #pads button:active,#pads .down{background:#fff;color:#2a1608}
 #fire{right:0;bottom:0;width:104px;height:104px;background:#e2700ad9!important;font-size:21px!important}#fire.down{background:#fff!important}
 #nade{right:112px;bottom:4px;width:70px;height:70px}#dive{right:176px;bottom:88px;width:58px;height:58px}#swap{right:18px;bottom:114px;width:66px;height:66px}#strike{right:98px;bottom:86px;width:68px;height:68px}
 #pads #strike::before{content:'';position:absolute;inset:-2px;border-radius:50%;background:conic-gradient(#ff8a1f calc(var(--c,0)*360deg),#0000 0);-webkit-mask:radial-gradient(closest-side,#0000 86%,#000 87%);mask:radial-gradient(closest-side,#0000 86%,#000 87%)}#strike:not(.ready){color:#fff9}#pads #strike.ready{background:#ff8a1f;color:#2a1608}
-body:not(.touch) #pads{display:none}.touch #ammo{bottom:auto;top:calc(68px + env(safe-area-inset-top))}.touch #feed{top:calc(106px + env(safe-area-inset-top))}
+body:not(.touch) #pads{display:none}.touch #ammo{bottom:auto;top:calc(68px + var(--st))}.touch #feed{top:calc(106px + var(--st))}
 </style>
 <div id="hud" hidden>
  <div id="score"><div class="b"><span id="sb">0</span><i id="wb"></i></div><div class="t"><span id="time">1:00</span></div><div class="r"><span id="sr">0</span><i id="wr"></i></div></div>
+ <button id="turn" aria-label="Turn the game sideways or upright"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="9" height="14" rx="2"/><path d="M8 21h11a2 2 0 0 0 2-2v-5a2 2 0 0 0-2-2h-3M16 4c2.5 0 4 1.500 4 4M18 6.500 20 8l1.500-2"/></svg></button>
  <button id="pause" aria-label="Pause"><svg width="18" height="18" fill="#fff"><path d="M3 1h4v16H3zM11 1h4v16h-4z"/></svg></button>
  <div id="feed" aria-live="polite"></div><div id="msg"></div><div id="ammo"></div>
  <div id="pads"><button id="swap">Next soldier</button><button id="nade">Grenade</button><button id="dive">Dive</button><button id="strike">Air<br>strike</button><button id="fire">Fire</button></div>
 </div>
 
 <style>
-#menu{position:fixed;inset:0;display:flex;flex-direction:column;overflow:auto;padding:24px calc(22px + env(safe-area-inset-right)) calc(26px + env(safe-area-inset-bottom)) calc(22px + env(safe-area-inset-left));background:linear-gradient(#1a0e0666,#1a0e06cc 40%,#1a0e06f2)}
+#menu{position:absolute;inset:0;display:flex;flex-direction:column;overflow:auto;padding:calc(24px + var(--st)) calc(22px + var(--sr)) calc(26px + var(--sb)) calc(22px + var(--sl));background:linear-gradient(#1a0e0666,#1a0e06cc 40%,#1a0e06f2)}
 #menu>div{width:100%;max-width:460px;margin:auto auto 0}
 #menu h1{font-size:clamp(52px,15vw,76px);line-height:.9;margin:0 0 10px;font-weight:700;letter-spacing:-.01em}
 #menu p{margin:0 0 16px;font-weight:500;max-width:40ch}
@@ -62,11 +66,12 @@ body:not(.touch) #pads{display:none}.touch #ammo{bottom:auto;top:calc(68px + env
 #lv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 8px}#maps,#modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
 #opts button,#row button{min-height:44px;border-radius:10px;background:#fff2;padding:4px 8px}#opts [aria-pressed=true]{background:#fff;color:#2a1608}
 #go:disabled{opacity:.6}#inst{width:100%;min-height:50px;border-radius:12px;background:#fff;color:#2a1608;font-size:19px;margin-top:8px}#opts[hidden]~#inst{display:none}
-#sheet{position:fixed;inset:0;z-index:5;background:#0009;display:flex;align-items:flex-end;justify-content:center}#sheet>div{width:100%;max-width:480px;background:#fff8ec;color:#2a1608;border-radius:20px 20px 0 0;padding:22px 22px calc(22px + env(safe-area-inset-bottom))}
+#sheet{position:absolute;inset:0;z-index:5;background:#0009;display:flex;align-items:flex-end;justify-content:center}#sheet>div{width:100%;max-width:480px;background:#fff8ec;color:#2a1608;border-radius:20px 20px 0 0;padding:22px 22px calc(22px + var(--sb))}
 #sheet h2{margin:0 0 4px;font-size:27px;line-height:1.1}#sheet p{margin:0 0 6px;font-weight:500}#sheet ol{margin:10px 0 18px;padding-left:24px;font-weight:500;font-size:18px;display:grid;gap:10px}#sheet svg{vertical-align:-5px}
-#sheet button{width:100%;min-height:52px;border-radius:12px;background:#ff8a1f;font-size:20px;font-weight:700}#sheet #copy{background:#2a160818;margin-bottom:8px}#menu #what{margin:2px 0 10px;font-size:16px;line-height:1.3}#xp,#cred{font-size:14px;font-weight:500;margin-top:8px}#cred{color:#ffe9cfb8}#cred a{color:inherit}#row{display:flex;gap:6px;margin-top:8px}#row button{flex:1}
+#sheet button{width:100%;min-height:52px;border-radius:12px;background:#ff8a1f;font-size:20px;font-weight:700}#sheet #copy{background:#2a160818;margin-bottom:8px}#menu #what{margin:2px 0 10px;font-size:16px;line-height:1.3}#xp,#cred{font-size:14px;font-weight:500;margin-top:8px}#cred{color:#ffe9cfb8}#cred a{color:inherit}#row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#row button{flex:1}
 #how{margin:16px 0 0;padding:0;list-style:none;font-weight:500;font-size:16px;display:grid;gap:4px}#how b{font-weight:700}
-@media(max-height:520px){#menu h1{font-size:44px}#how{display:none}}
+.short #menu{padding-top:calc(14px + var(--st))}.short #menu>div{max-width:780px;margin:auto}.short #menu h1{font-size:38px;margin-bottom:2px}.short #menu p{margin-bottom:8px}.short #how{display:none}
+.short #ctl:not([hidden]){display:grid;grid-template-columns:1.15fr 1fr;column-gap:16px;align-content:start}.short #opts{grid-row:1/9}.short #opts[hidden]{display:none}.short #ctl>:not(#opts){grid-column:2}.short #opts[hidden]~*{grid-column:1/-1}.short #cred{font-size:13px}
 .touch .k,body:not(.touch) .m{display:none}
 </style>
 <div id="menu"><div>
@@ -76,7 +81,7 @@ body:not(.touch) #pads{display:none}.touch #ammo{bottom:auto;top:calc(68px + env
   <div id="opts"><div id="maps" role="group" aria-label="Desk"></div><div id="modes" role="group" aria-label="Game"></div><p id="what"></p><div id="lv" role="group" aria-label="Difficulty"></div></div>
   <button id="go">Play</button>
   <button id="inst" hidden>Install app</button>
-  <div id="row"><button id="snd">Sound on</button><button id="skin">Uniform</button><button id="quit" hidden>End match</button></div>
+  <div id="row"><button id="snd">Sound on</button><button id="skin">Uniform</button><button id="side">Sideways</button><button id="quit" hidden>End match</button></div>
   <div id="xp"></div>
   <ul id="how">
    <li class="m"><b>Move</b> drag on the left. <b>Look around</b> drag on the right</li><li class="m"><b>Shoot</b> hold Fire, aim is automatic</li><li class="m"><b>Tap</b> the desk to send your squad, or a soldier to become him</li><li class="m"><b>Dive</b> dodges grenades. <b>Pinch</b> zooms</li>
@@ -86,6 +91,7 @@ body:not(.touch) #pads{display:none}.touch #ammo{bottom:auto;top:calc(68px + env
   <div id="cred">Soldier model: <a href="https://sketchfab.com/3d-models/polish-soldier-fb96a663fc4a4246a57ca85de3228c00">Polish soldier</a> by <a href="https://sketchfab.com/inobi_ll">buh</a>, <a href="http://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, simplified, recoloured and animated for this game.</div>
  </div></div></div>
 <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sht" hidden><div><h2 id="sht"></h2><p id="shp"></p><ol id="shl"></ol><button id="copy" hidden>Copy the link</button><button id="shx">Got it</button></div></div>
+</div>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/jsm/"}}</script>
 <script type="module" src="game.js"></script>
 <script>

@@ -8,6 +8,12 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
 const $=i=>document.getElementById(i), rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a), pick=a=>a[rnd(a.length)|0];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), hyp=Math.hypot;
+// Size of the stage. An iPhone app from the Home Screen reports a height without the status bar, so use the real screen there.
+// `rot` turns the whole stage a quarter turn, which gives a sideways game even when the phone's rotation is locked.
+let SW=innerWidth,SH=innerHeight,rot=false;
+function measure(want){let w=innerWidth,h=innerHeight;if(navigator.standalone)h=Math.max(h,w<h?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height));rot=!!want&&w<h;const s=$('stage').style,b=document.body.classList,rh=document.documentElement.style;rh.height=document.body.style.height=h+'px';
+  SW=rot?h:w;SH=rot?w:h;s.width=SW+'px';s.height=SH+'px';s.transform=rot?`translateX(${w}px) rotate(90deg)`:'';b.toggle('rot',rot);b.toggle('tall',SH>SW);b.toggle('short',SH<520)}
+const ex=e=>rot?e.clientY:e.clientX, ey=e=>rot?innerWidth-e.clientX:e.clientY;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
 
@@ -21,7 +27,7 @@ const RESPAWN=3.5, REDS=8;
 const LEVEL=[{spread:.17,react:.8,pause:1.5},{spread:.115,react:.45,pause:1.05},{spread:.075,react:.25,pause:.7}], ALLY={spread:.11,react:.42,pause:1};
 const TEAM=[{css:'#3d9bff'},{css:'#ff4a3d'}];
 const SKINS=[{name:'Blue',xp:0,c:[0x2f5f9e,0x1f4f94]},{name:'Forest',xp:300,c:[0x4f6b35,0x3d5a28]},{name:'Desert',xp:800,c:[0xa58a58,0x8f7340]},{name:'Night ops',xp:1500,c:[0x2b3038,0x1c2026,0x15181c]},{name:'Gold guard',xp:3000,c:[0x2a4a86,0xd9a01e,0x6b5212]}];
-let SAVE={xp:0,best:{},skin:0,map:'desk',mode:'team',level:1};try{const o=JSON.parse(localStorage.getItem('ts-save')||'{}');SAVE={...SAVE,...o,best:{...o.best}}}catch{}
+let SAVE={xp:0,best:{},skin:0,side:false,map:'desk',mode:'team',level:1};try{const o=JSON.parse(localStorage.getItem('ts-save')||'{}');SAVE={...SAVE,...o,best:{...o.best}}}catch{}
 const store=()=>{try{localStorage.setItem('ts-save',JSON.stringify(SAVE))}catch{}};
 
 /* ---------- renderer and lights ---------- */
@@ -348,7 +354,7 @@ async function loadMap(name){
   const[a,b]=map.center;sun.position.set(a+map.sun[0],map.sun[1],b+map.sun[2]);sun.target.position.set(a,0,b);ambient.value.set(...map.ambient);
   const L=map.lamp;lampLight.position.set(L[0],L[1],L[2]);lampLight.target.position.set(L[3],0,L[4]);lampLight.intensity=name==='desk'?16:48;hemi.intensity=name==='desk'?.42:.75;sun.intensity=name==='desk'?2.9:1.75;
   map.glow.forEach((q,i)=>{LIGHTS[i].p.set(q[0],q[1],q[2],q[3]);moodC[i].setRGB(q[4],q[5],q[6])});
-  cam.fov=map.fov;cam.clearViewOffset();orb.yaw=orb.tyaw=map.photo?0:innerHeight>innerWidth?-1.15:-.35;look=null;
+  cam.fov=map.fov;cam.clearViewOffset();orb.yaw=orb.tyaw=map.photo?0:SH>SW?-1.15:-.35;look=null;
 }
 
 /* ---------- soldiers ---------- */
@@ -580,25 +586,25 @@ function drawMenu(){
   chips('maps',Object.entries(MAPS),SAVE.map,async k=>{if(k===SAVE.map&&map?.name===k)return;SAVE.map=k;store();drawMenu();await openMap(k)});
   chips('modes',Object.entries(MODES).map(([k,m])=>[k,m.name]),SAVE.mode,k=>{SAVE.mode=k;store();drawMenu()});chips('lv',[[0,'Easy'],[1,'Normal'],[2,'Hard']],SAVE.level,k=>{SAVE.level=k;S.level=k;store();drawMenu()});
   const b=SAVE.best,m=SAVE.mode,rec=m==='wave'&&b.wave?` Best: ${b.wave} waves.`:m==='tank'&&b.tank?` Best: ${b.tank} seconds.`:m==='flag'&&b.flag?` Won ${b.flag}.`:m==='team'&&b.team?` Won ${b.team}.`:'';$('what').textContent=MODES[m].text+rec;
-  const nx=SKINS.find(k=>k.xp>SAVE.xp);$('skin').textContent=`Uniform: ${SKINS[SAVE.skin].name}`;$('xp').textContent=`${SAVE.xp} points. `+(nx?`${nx.name} uniform at ${nx.xp}.`:'Every uniform unlocked.')}
+  const nx=SKINS.find(k=>k.xp>SAVE.xp);$('skin').textContent=`Uniform: ${SKINS[SAVE.skin].name}`;$('side').textContent=SAVE.side?'Play upright':'Play sideways';$('xp').textContent=`${SAVE.xp} points. `+(nx?`${nx.name} uniform at ${nx.xp}.`:'Every uniform unlocked.')}
 $('skin').onclick=()=>{const n=SKINS.filter(k=>k.xp<=SAVE.xp).length;SAVE.skin=(SAVE.skin+1)%n;store();for(const u of blues()){u.fig.skin.material=matBlue[SAVE.skin]}drawMenu()};
 async function openMap(k){$('go').disabled=true;$('go').textContent='Setting the desk…';S.hold=true;try{await loadMap(k)}catch(e){console.error(e);$('sub').textContent='That desk could not load. Check your connection and try again.'}S.hold=false;$('go').disabled=false;$('go').textContent='Play';idle()}
 
 /* ---------- input ---------- */
-const keys={},stick={id:null,x:0,y:0,dx:0,dy:0},mouse={x:0,y:0,on:false,turn:null},touches=new Map(),orb={yaw:0,tyaw:0,pitch:.86};let zoom=1,pinch=0,twist=0,turnId=null,VH=innerHeight,look=null;
+const keys={},stick={id:null,x:0,y:0,dx:0,dy:0},mouse={x:0,y:0,on:false,turn:null},touches=new Map(),orb={yaw:0,tyaw:0,pitch:.86};let zoom=1,pinch=0,twist=0,turnId=null,VH=SH,look=null;
 const view=$('view'),rc=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0);
-const onTable=(x,y,h=0)=>{rc.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/VH*2),cam);let p=null;for(let i=0,g=0;i<2;i++){plane.constant=-(h+g);p=rc.ray.intersectPlane(plane,new T.Vector3());if(!p)return null;g=ground(p.x,p.z)}return p};
+const onTable=(x,y,h=0)=>{rc.setFromCamera(new T.Vector2(x/SW*2-1,1-y/VH*2),cam);let p=null;for(let i=0,g=0;i<2;i++){plane.constant=-(h+g);p=rc.ray.intersectPlane(plane,new T.Vector3());if(!p)return null;g=ground(p.x,p.z)}return p};
 const turn=d=>{orb.tyaw=map.photo?0:clamp(orb.tyaw+d,-2.1,2.1)};
 function tap(x,y){if(y>VH)return;const p=onTable(x,y);if(!p||S.mode!=='play')return;const q=onTable(x,y,.7),u=blues().find(u=>u.alive&&u!==S.me&&hyp(u.x-q.x,u.z-q.z)<.65);u?nextSoldier(u):order(p)}
-view.addEventListener('pointerdown',e=>{audio();if(e.pointerType==='mouse'){mouse.on=true;mouse.x=e.clientX;mouse.y=e.clientY;if(e.button===2){mouse.turn={x:e.clientX,sx:e.clientX,sy:e.clientY};try{view.setPointerCapture(e.pointerId)}catch{}}else if(e.button===0)S.fire=true;return}
-  document.body.classList.add('touch');mouse.on=false;touches.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:e.timeStamp});try{view.setPointerCapture(e.pointerId)}catch{}
-  if(stick.id===null&&e.clientX<innerWidth*.5)Object.assign(stick,{id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0});else if(turnId===null)turnId=e.pointerId;
+view.addEventListener('pointerdown',e=>{audio();if(e.pointerType==='mouse'){mouse.on=true;mouse.x=ex(e);mouse.y=ey(e);if(e.button===2){mouse.turn={x:ex(e),sx:ex(e),sy:ey(e)};try{view.setPointerCapture(e.pointerId)}catch{}}else if(e.button===0)S.fire=true;return}
+  document.body.classList.add('touch');mouse.on=false;touches.set(e.pointerId,{x:ex(e),y:ey(e),sx:ex(e),sy:ey(e),t:e.timeStamp});try{view.setPointerCapture(e.pointerId)}catch{}
+  if(stick.id===null&&ex(e)<SW*.5)Object.assign(stick,{id:e.pointerId,x:ex(e),y:ey(e),dx:0,dy:0});else if(turnId===null)turnId=e.pointerId;
   if(touches.size===2&&stick.id===null||touches.size===2&&[...touches.values()].every(t=>e.timeStamp-t.t<140)){const[a,b]=[...touches.values()];pinch=hyp(a.x-b.x,a.y-b.y)/zoom;twist=Math.atan2(a.y-b.y,a.x-b.x);stick.id=null;stick.dx=stick.dy=0;turnId='two'}});
-view.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mouse.on=true;if(mouse.turn){turn(-(e.clientX-mouse.turn.x)*.006);mouse.turn.x=e.clientX}mouse.x=e.clientX;mouse.y=e.clientY;return}const t=touches.get(e.pointerId);if(!t)return;const ox=t.x;t.x=e.clientX;t.y=e.clientY;
+view.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mouse.on=true;if(mouse.turn){turn(-(ex(e)-mouse.turn.x)*.006);mouse.turn.x=ex(e)}mouse.x=ex(e);mouse.y=ey(e);return}const t=touches.get(e.pointerId);if(!t)return;const ox=t.x;t.x=ex(e);t.y=ey(e);
   if(turnId==='two'&&touches.size===2){const[a,b]=[...touches.values()];zoom=clamp(hyp(a.x-b.x,a.y-b.y)/pinch,1,2.2);const w=Math.atan2(a.y-b.y,a.x-b.x);let d=w-twist;d=Math.atan2(Math.sin(d),Math.cos(d));turn(d);twist=w;t.t=0}
-  else if(e.pointerId===turnId&&hyp(t.x-t.sx,t.y-t.sy)>10)turn(-(e.clientX-ox)*.009);
-  if(e.pointerId===stick.id){let x=e.clientX-stick.x,y=e.clientY-stick.y;const l=hyp(x,y),k=l>52?52/l:1;stick.dx=l<8?0:x*k/52;stick.dy=l<8?0:y*k/52}});
-const up=e=>{if(e.pointerType==='mouse'){if(e.button===2||mouse.turn&&e.type!=='pointerup'){const m=mouse.turn;mouse.turn=null;if(m&&e.type==='pointerup'&&hyp(e.clientX-m.sx,e.clientY-m.sy)<6)tap(e.clientX,e.clientY)}else S.fire=false;return}
+  else if(e.pointerId===turnId&&hyp(t.x-t.sx,t.y-t.sy)>10)turn(-(ex(e)-ox)*.009);
+  if(e.pointerId===stick.id){let x=ex(e)-stick.x,y=ey(e)-stick.y;const l=hyp(x,y),k=l>52?52/l:1;stick.dx=l<8?0:x*k/52;stick.dy=l<8?0:y*k/52}});
+const up=e=>{if(e.pointerType==='mouse'){if(e.button===2||mouse.turn&&e.type!=='pointerup'){const m=mouse.turn;mouse.turn=null;if(m&&e.type==='pointerup'&&hyp(ex(e)-m.sx,ey(e)-m.sy)<6)tap(ex(e),ey(e))}else S.fire=false;return}
   const t=touches.get(e.pointerId);touches.delete(e.pointerId);if(e.pointerId===stick.id){stick.id=null;stick.dx=stick.dy=0}if(e.pointerId===turnId||turnId==='two'&&!touches.size)turnId=null;if(t&&e.type==='pointerup'&&e.timeStamp-t.t<280&&hyp(t.x-t.sx,t.y-t.sy)<12)tap(t.x,t.y)};
 view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);view.addEventListener('contextmenu',e=>e.preventDefault());view.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.0012),1,2.2)},{passive:false});
 // screen directions turned into desk directions
@@ -610,7 +616,7 @@ addEventListener('keydown',e=>{if(e.repeat)return;keys[e.code]=1;if(S.mode==='me
 addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0;S.fire=false});document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.mode!=='menu'&&!S.paused)pause(true)});
 const hold=(b,dn,upf)=>{b.addEventListener('pointerdown',e=>{e.preventDefault();audio();try{b.setPointerCapture(e.pointerId)}catch{}b.classList.add('down');dn()});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>{b.classList.remove('down');upf?.()})};
 hold($('fire'),()=>{S.fire=true},()=>{S.fire=false});hold($('nade'),throwNade);hold($('strike'),strike);hold($('swap'),()=>nextSoldier());hold($('dive'),dive);
-$('pause').onclick=()=>pause(true);$('go').onclick=()=>{audio();if(S.paused)pause(false);else if(!S.hold)match()};
+$('pause').onclick=()=>pause(true);$('turn').onclick=flip;$('side').onclick=flip;$('go').onclick=()=>{audio();if(S.paused)pause(false);else if(!S.hold)match()};
 $('quit').onclick=()=>{S.paused=false;S.mode='menu';msg('');idle();menu('Table Skirmish',INTRO,'Play');size()};
 const sl=()=>$('snd').textContent=mute?'Sound off':'Sound on';sl();$('snd').onclick=()=>{mute=!mute;audio();if(out)out.gain.value=mute?0:VOL;if(mute)keep?.pause();else setTimeout(()=>snd('go'),60);try{localStorage.setItem('ts-mute',mute?'1':'0')}catch{}sl()};
 const INTRO='Your desk is the battlefield. Lead six blue soldiers, each with a different weapon.';
@@ -618,30 +624,31 @@ const INTRO='Your desk is the battlefield. Lead six blue soldiers, each with a d
 /* ---------- camera ---------- */
 const over=$('over'),g2=over.getContext('2d');let dpr=1,slowT=0,maxRes=2;
 // on an upright phone the controls get a strip of their own under the desk
-function size(){VH=innerHeight-(document.body.classList.contains('touch')&&innerHeight>innerWidth&&S.mode!=='menu'&&S.mode!=='load'?Math.min(216,innerHeight*.27):0);dpr=Math.min(maxRes,devicePixelRatio||1);R.setPixelRatio(dpr);R.setSize(innerWidth,innerHeight,false);over.width=innerWidth*dpr;over.height=innerHeight*dpr;R.setViewport(0,innerHeight-VH,innerWidth,VH);R.setScissor(0,innerHeight-VH,innerWidth,VH);R.setScissorTest(false)}
-addEventListener('resize',size);
+function size(){measure(SAVE.side&&document.body.classList.contains('touch'));VH=SH-(document.body.classList.contains('touch')&&SH>SW&&S.mode!=='menu'&&S.mode!=='load'?Math.min(216,SH*.27):0);dpr=Math.min(maxRes,devicePixelRatio||1);R.setPixelRatio(dpr);R.setSize(SW,SH,false);over.width=SW*dpr;over.height=SH*dpr;R.setViewport(0,SH-VH,SW,VH);R.setScissor(0,SH-VH,SW,VH);R.setScissorTest(false)}
+addEventListener('resize',size);addEventListener('orientationchange',()=>setTimeout(size,350));
+function flip(){SAVE.side=!SAVE.side;store();size();look=null;if(map&&!map.photo)orb.tyaw=orb.yaw=SH>SW?-1.15:-.35;drawMenu()}
 function aimCam(dt,now){
   if(!map)return;const me=S.me,play=S.mode!=='menu'&&me,film=!calm&&(S.mode==='ready'||S.mode==='over'&&S.last),shot=!film?1:S.mode==='over'?1.75:S.wait>1.7?1.8:1.3;S.cz=(S.cz||1)+(shot-(S.cz||1))*(1-Math.exp(-dt*(S.mode==='ready'&&S.wait>2.6?30:2.6)));
   const z=Math.max(1,zoom*S.cz),sh=S.shake;S.shake*=Math.exp(-dt*5.5);const enemy=map.flags[1],intro=S.mode==='ready'&&S.wait>1.7,jump=S.mode==='ready'&&S.wait>2.8;
   if(map.photo){ // stay near where the photo was taken
-    const P=map.photo,{W,H}=P,a=innerWidth/VH,pad=.955,h=Math.min(H*pad,W*pad/a)/z,w=h*a;let tx=W/2+(calm?0:Math.sin(now*.00016)*W*.2),ty=H*.58;
+    const P=map.photo,{W,H}=P,a=SW/VH,pad=.955,h=Math.min(H*pad,W*pad/a)/z,w=h*a;let tx=W/2+(calm?0:Math.sin(now*.00016)*W*.2),ty=H*.58;
     if(play){const p=P.toPhoto(me.x,.5,me.z);tx=p[0]*.8+W*.1;ty=p[1]-h*.08;if(film){const q=S.mode==='over'?P.toPhoto(S.last.x,.5,S.last.z):intro?P.toPhoto(1.5-(3-S.wait)*2,.6,-17.6):p;tx=q[0];ty=q[1]}}
     look||={x:tx,y:ty};const k=1-Math.exp(-dt*(jump?40:3.4));look.x+=(tx-look.x)*k;look.y+=(ty-look.y)*k;const x=clamp(look.x-w/2,W*(1-pad)/2,W*(1+pad)/2-w),y=clamp(look.y-h/2,H*(1-pad)/2,H*(1+pad)/2-h);
     cam.position.set((calm?0:((x+w/2)/W-.5)*.6)+rnd(-sh,sh),P.camH+rnd(-sh,sh)*.6,0);cam.lookAt(P.pivot);cam.aspect=W/H;cam.setViewOffset(W,H,x,y,w,h)}
   else{ // free camera
     if(S.mode==='menu'&&!calm)orb.tyaw=Math.sin(now*.00011)*.9-.1;if(keys.KeyQ)turn(-dt*1.9);if(keys.KeyE)turn(dt*1.9);orb.yaw+=(orb.tyaw-orb.yaw)*(1-Math.exp(-dt*9));
-    const tall=innerWidth/VH<1;let f=play?[me.x*.78+map.center[0]*.22,me.z*.78+map.center[1]*.22]:[0,.3],D=(tall?15.5:14.5)/z,yaw=orb.yaw,pitch=orb.pitch;
+    const tall=SW/VH<1;let f=play?[me.x*.78+map.center[0]*.22,me.z*.78+map.center[1]*.22]:[0,.3],D=(tall?15.5:14.5)/z,yaw=orb.yaw,pitch=orb.pitch;
     if(play&&!film){f[0]-=Math.sin(yaw)*1.4;f[1]-=Math.cos(yaw)*1.4}
     if(film){f=S.mode==='over'?[S.last.x,S.last.z]:intro?(S.game==='wave'?map.center:enemy):f;D=S.mode==='over'?8.5:intro?8:D;yaw+=(S.mode==='over'?(3-S.wait):(3-S.wait))*.14;pitch=S.mode==='over'?.5:intro?.42:pitch}else if(S.mode==='menu'){D=tall?19:16;pitch=.72}
     look||={x:f[0],y:f[1],D,pitch};if(look.D===undefined)look={x:f[0],y:f[1],D,pitch};const k=1-Math.exp(-dt*(jump?40:3.6));look.x+=(f[0]-look.x)*k;look.y+=(f[1]-look.y)*k;look.D+=(D-look.D)*k;look.pitch+=(pitch-look.pitch)*k;
-    const c=Math.cos(look.pitch);cam.clearViewOffset();cam.aspect=innerWidth/VH;cam.position.set(look.x+Math.sin(yaw)*c*look.D+rnd(-sh,sh),.5+Math.sin(look.pitch)*look.D+rnd(-sh,sh)*.6,look.y+Math.cos(yaw)*c*look.D);cam.lookAt(look.x,.5,look.y);cam.updateProjectionMatrix()}
+    const c=Math.cos(look.pitch);cam.clearViewOffset();cam.aspect=SW/VH;cam.position.set(look.x+Math.sin(yaw)*c*look.D+rnd(-sh,sh),.5+Math.sin(look.pitch)*look.D+rnd(-sh,sh)*.6,look.y+Math.cos(yaw)*c*look.D);cam.lookAt(look.x,.5,look.y);cam.updateProjectionMatrix()}
   cam.updateMatrixWorld()}
-const v3=new T.Vector3(),scr=(x,y,z)=>{v3.set(x,y,z).project(cam);return[(v3.x+1)/2*innerWidth,(1-v3.y)/2*VH]};
-const inView=(x,y)=>x>18&&x<innerWidth-18&&y>70&&y<VH-14;
+const v3=new T.Vector3(),scr=(x,y,z)=>{v3.set(x,y,z).project(cam);return[(v3.x+1)/2*SW,(1-v3.y)/2*VH]};
+const inView=(x,y)=>x>18&&x<SW-18&&y>70&&y<VH-14;
 // arrow at the edge of the screen toward something off-screen
-function arrow(x,y,css){const cxx=innerWidth/2,cyy=VH/2,a=Math.atan2(y-cyy,x-cxx),k=Math.min((innerWidth/2-20)/Math.abs(Math.cos(a)||1e-6),(VH/2-64)/Math.abs(Math.sin(a)||1e-6));g2.save();g2.translate(cxx+Math.cos(a)*k,cyy+Math.sin(a)*k);g2.rotate(a);g2.fillStyle=css;g2.strokeStyle='#000a';g2.lineWidth=2;g2.beginPath();g2.moveTo(11,0);g2.lineTo(-7,-9);g2.lineTo(-7,9);g2.closePath();g2.stroke();g2.fill();g2.restore()}
+function arrow(x,y,css){const cxx=SW/2,cyy=VH/2,a=Math.atan2(y-cyy,x-cxx),k=Math.min((SW/2-20)/Math.abs(Math.cos(a)||1e-6),(VH/2-64)/Math.abs(Math.sin(a)||1e-6));g2.save();g2.translate(cxx+Math.cos(a)*k,cyy+Math.sin(a)*k);g2.rotate(a);g2.fillStyle=css;g2.strokeStyle='#000a';g2.lineWidth=2;g2.beginPath();g2.moveTo(11,0);g2.lineTo(-7,-9);g2.lineTo(-7,9);g2.closePath();g2.stroke();g2.fill();g2.restore()}
 function overlay(now){
-  g2.setTransform(dpr,0,0,dpr,0,0);g2.clearRect(0,0,innerWidth,innerHeight);document.body.classList.toggle('film',S.mode==='ready'||S.mode==='over');$('hurt').style.opacity=S.mode==='play'?Math.max(0,S.pain)*2:0;if(S.mode!=='play')return;
+  g2.setTransform(dpr,0,0,dpr,0,0);g2.clearRect(0,0,SW,SH);document.body.classList.toggle('film',S.mode==='ready'||S.mode==='over');$('hurt').style.opacity=S.mode==='play'?Math.max(0,S.pain)*2:0;if(S.mode!=='play')return;
   const bar=(x,y,w,k,css)=>{g2.fillStyle='#0009';g2.fillRect(x-w/2-1,y-4,w+2,6);g2.fillStyle=css;g2.fillRect(x-w/2,y-3,w*clamp(k,0,1),4)};let red=null,rd=1e9,seen=false;
   for(const u of units)if(u.alive){const[x,y]=scr(u.x,u.y+1.62-u.crouch*.32,u.z),me=u===S.me;if(u.team){const d=hyp(u.x-S.me.x,u.z-S.me.z);if(inView(x,y))seen=true;if(d<rd){rd=d;red=u}}bar(x,y,me?34:24,u.hp/100,u.flash>0?'#fff':TEAM[u.team].css);
     if(me){const b=y-11+Math.sin(now*.006)*2;g2.fillStyle='#fff';g2.strokeStyle='#0008';g2.lineWidth=2;g2.beginPath();g2.moveTo(x-8,b-9);g2.lineTo(x+8,b-9);g2.lineTo(x,b);g2.closePath();g2.stroke();g2.fill()}}
