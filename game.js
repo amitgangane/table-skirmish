@@ -25,7 +25,8 @@ let SAVE={xp:0,best:{},skin:0,map:'desk',mode:'team',level:1};try{const o=JSON.p
 const store=()=>{try{localStorage.setItem('ts-save',JSON.stringify(SAVE))}catch{}};
 
 /* ---------- renderer and lights ---------- */
-const R=new T.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance'});
+let R;try{R=new T.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance'})}
+catch(e){$('sub').textContent='This browser can’t draw 3D right now. Open the game in Chrome or Safari, and check that hardware acceleration is on.';throw e}
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.setClearColor(0x120b07);
 const scene=new T.Scene(), cam=new T.PerspectiveCamera(40,1,.5,90);
 const hemi=new T.HemisphereLight(0xdfe6ff,0x6a4526,.9);scene.add(hemi);
